@@ -8,11 +8,14 @@ import { ROOT_CSS } from '#app/ui/public/tokens.ts'
 
 export interface DocumentProps {
   children?: RemixNode
+  description?: string
   head?: RemixNode
   title?: string
 }
 
 const DEFAULT_TITLE = readAppDisplayName('AeroCast%20AI')
+const DEFAULT_DESCRIPTION =
+  'Interactive US aviation weather map and plain-English METAR, TAF, PIREP, and SIGMET briefings.'
 
 const THEME_INIT_SCRIPT =
   `try{var t=localStorage.getItem('color-scheme');` +
@@ -22,7 +25,12 @@ const THEME_INIT_SCRIPT =
 
 export function Document(handle: Handle<DocumentProps>) {
   return () => {
-    let { children, head, title = DEFAULT_TITLE } = handle.props
+    let {
+      children,
+      description = DEFAULT_DESCRIPTION,
+      head,
+      title = DEFAULT_TITLE,
+    } = handle.props
     let { href, importMap, preloads } = scriptEntry
 
     return (
@@ -30,6 +38,7 @@ export function Document(handle: Handle<DocumentProps>) {
         <head>
           <meta charSet="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="description" content={description} />
           <meta name="color-scheme" content="light dark" />
           <script>{THEME_INIT_SCRIPT}</script>
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

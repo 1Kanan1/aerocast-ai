@@ -154,6 +154,7 @@ describe('map page', () => {
     })
 
     let homeHtml = await (await get(routes.home.href())).text()
+    assert.match(homeHtml, /<meta name="description" content="[^"]{20,}"/)
     assert.doesNotMatch(
       homeHtml,
       /<link[^>]*rel="stylesheet"[^>]*maplibre-gl\.css/,
@@ -194,5 +195,13 @@ describe('map page', () => {
     let favicon = await get('/favicon.svg')
     assert.equal(favicon.status, 200)
     assert.equal(favicon.headers.get('cache-control'), 'public, max-age=86400')
+
+    for (let file of ['maplibre-gl.mjs', 'maplibre-gl-worker.mjs']) {
+      let body = fs.readFileSync(
+        new URL(`../../public/vendor/maplibre/${file}`, import.meta.url),
+        'utf8',
+      )
+      assert.doesNotMatch(body, /\/\/# sourceMappingURL=/)
+    }
   })
 })
