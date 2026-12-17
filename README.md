@@ -42,7 +42,7 @@ within 50 nm.
 | | |
 |---|---|
 | API | FastAPI, Python 3.13, SQLAlchemy + asyncpg, PostgreSQL 16 |
-| Web | Remix 3.1 on Node 26.13.0 LTS, Bun for packages and scripts |
+| Web | Remix 3.5 on Node 26.13.0 LTS, Bun for packages and scripts |
 | Map | MapLibre GL JS v6 with OpenFreeMap basemap tiles |
 | Weather data | aviationweather.gov (AWC Data API & cache files), IEM NEXRAD radar, Open-Meteo RRFS |
 | Explanations | GroqCloud, Gemini, and OpenAI (EWMA-hedged, citation-validated, 15-minute cache) |
