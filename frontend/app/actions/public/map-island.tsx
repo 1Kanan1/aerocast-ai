@@ -18,6 +18,12 @@ import { toDarkMonochrome, toMonochrome } from '#app/lib/monochrome.ts'
 import { CATEGORY_DOTS } from '#app/lib/public/categories.ts'
 import { pixelsPerNm } from '#app/lib/public/field-stations.ts'
 import {
+  MAPLIBRE_CSS_URL,
+  MAPLIBRE_JS_URL,
+  MAPLIBRE_WORKER_URL,
+  OPENFREEMAP_STYLE_URL,
+} from '#app/lib/public/maplibre.ts'
+import {
   AREA_NM,
   prefetchRadarWindow,
   RADAR_ATTRIBUTION,
@@ -29,8 +35,6 @@ import { cameraPadding } from '#app/ui/public/sheet-drag.ts'
 import { theme } from '#app/ui/public/theme.ts'
 import { weatherLayers } from '#app/ui/public/weather-layers.ts'
 
-const LIBRARY_URL = '/vendor/maplibre/maplibre-gl.mjs'
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
 const MOVE_DEBOUNCE_MS = 250
 const DARK_PAPER = '#0b0c0e'
 const LIGHT_PAPER = '#f4f6f9'
@@ -152,7 +156,6 @@ export const MapIsland = clientEntry(
   import.meta.url,
   function MapIsland(handle: Handle<MapIslandProps>) {
     let container: HTMLElement | undefined
-    let fallback: HTMLElement | undefined
 
     handle.queueTask(async (signal) => {
       handle.signal.addEventListener('abort', () => session.detach(), {
@@ -160,16 +163,22 @@ export const MapIsland = clientEntry(
       })
       if (!container) return
 
+      ensureStylesheet(MAPLIBRE_CSS_URL)
+
       let maplibre: typeof import('maplibre-gl')
+      let rawStyle: StyleSpecification | null
       try {
-        maplibre = (await import(LIBRARY_URL)) as typeof import('maplibre-gl')
+        ;[maplibre, rawStyle] = await Promise.all([
+          import(MAPLIBRE_JS_URL) as Promise<typeof import('maplibre-gl')>,
+          loadRawStyle(signal),
+        ])
       } catch {
-        if (fallback) fallback.textContent = 'The map library did not load.'
+        showLoadError(container, 'The map library did not load.')
         return
       }
-
-      let rawStyle = await loadRawStyle(signal)
       if (signal.aborted || !container) return
+
+      maplibre.setWorkerUrl(MAPLIBRE_WORKER_URL)
 
       let currentTheme = theme.resolved
       let latestLayers: IslandLayers = handle.props.initial
@@ -204,8 +213,6 @@ export const MapIsland = clientEntry(
       let moveTimer: ReturnType<typeof setTimeout> | undefined
       let selectedPoint: [number, number] | null = null
       let areaPoint: [number, number] | null = null
-
-      if (fallback) fallback.textContent = 'Loading map…'
 
       let applySession = (): void => {
         let station = session.selected
@@ -388,7 +395,6 @@ export const MapIsland = clientEntry(
         if (signal.aborted) return
         mountOverlays()
         bindLayerInteractions()
-        fallback?.remove()
         void session.syncFromUrl()
       })
 
@@ -502,20 +508,47 @@ export const MapIsland = clientEntry(
     return () => (
       <div mix={frameStyle}>
         <div mix={[mapStyle, ref((node) => (container = node))]} />
-        <p mix={[fallbackStyle, ref((node) => (fallback = node))]}>
-          The map needs JavaScript. Visit Advisories or a station page
-          (/stations/KSFO) for text weather reports.
-        </p>
+        <noscript>
+          <p mix={fallbackStyle}>
+            The map needs JavaScript. Visit Advisories or a station page
+            (/stations/KSFO) for text weather reports.
+          </p>
+        </noscript>
       </div>
     )
   },
 )
 
+function ensureStylesheet(href: string): void {
+  if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return
+  let link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.href = href
+  document.head.append(link)
+}
+
+function showLoadError(container: HTMLElement, message: string): void {
+  let note = document.createElement('p')
+  note.textContent = message
+  Object.assign(note.style, {
+    position: 'absolute',
+    inset: '0',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    margin: '0',
+    padding: '24px',
+    color: 'var(--ink-3)',
+    textAlign: 'center',
+  })
+  container.append(note)
+}
+
 async function loadRawStyle(
   signal: AbortSignal,
 ): Promise<StyleSpecification | null> {
   try {
-    let response = await fetch(STYLE_URL, { signal })
+    let response = await fetch(OPENFREEMAP_STYLE_URL, { signal })
     if (!response.ok) return null
     return (await response.json()) as StyleSpecification
   } catch {

@@ -1,6 +1,14 @@
+import * as fs from 'node:fs'
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
+import {
+  MAPLIBRE_CSS_URL,
+  MAPLIBRE_JS_URL,
+  MAPLIBRE_VERSION,
+  OPENFREEMAP_ORIGIN,
+} from '#app/lib/public/maplibre.ts'
+import { router } from '#app/router.ts'
 import { routes } from '#app/routes.ts'
 import {
   envelope,
@@ -137,5 +145,54 @@ describe('map page', () => {
     assert.equal((await get(routes.search.href())).status, 502)
     assert.equal((await get(routes.detail.href({ icao: 'KSFO' }))).status, 502)
     assert.equal((await get(routes.history.href({ icao: 'KSFO' }))).status, 502)
+  })
+
+  it('preloads maplibre non-blockingly on the map page only', async (t) => {
+    mockApi(t, {
+      '/api/map/layers': () => Response.json(envelope({ advisories: [] })),
+      '/api/advisories': () => Response.json(envelope([])),
+    })
+
+    let homeHtml = await (await get(routes.home.href())).text()
+    assert.doesNotMatch(
+      homeHtml,
+      /<link[^>]*rel="stylesheet"[^>]*maplibre-gl\.css/,
+    )
+    assert.ok(homeHtml.includes(`rel="preload"`))
+    assert.ok(homeHtml.includes(MAPLIBRE_CSS_URL))
+    assert.ok(homeHtml.includes(`rel="modulepreload"`))
+    assert.ok(homeHtml.includes(MAPLIBRE_JS_URL))
+    assert.ok(homeHtml.includes(OPENFREEMAP_ORIGIN))
+    assert.match(homeHtml, /<noscript><p[^>]*>The map needs JavaScript\./)
+
+    let advisoriesHtml = await (await get(routes.advisories.href())).text()
+    assert.doesNotMatch(advisoriesHtml, /maplibre-gl/)
+  })
+
+  it('serves vendor assets compressed with immutable cache headers and synced version', async () => {
+    let pkg = JSON.parse(
+      fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+    ) as { devDependencies: Record<string, string> }
+    let installedRange = pkg.devDependencies['maplibre-gl'] ?? ''
+    assert.equal(installedRange.replace(/^[^0-9]*/, ''), MAPLIBRE_VERSION)
+
+    for (let assetUrl of [MAPLIBRE_JS_URL, MAPLIBRE_CSS_URL]) {
+      let res = await router.fetch(
+        new Request(`http://localhost${assetUrl}`, {
+          headers: { 'accept-encoding': 'br, gzip' },
+        }),
+      )
+      assert.equal(res.status, 200)
+      assert.equal(
+        res.headers.get('cache-control'),
+        'public, max-age=31536000, immutable',
+      )
+      assert.equal(res.headers.get('content-encoding'), 'br')
+      await res.arrayBuffer()
+    }
+
+    let favicon = await get('/favicon.svg')
+    assert.equal(favicon.status, 200)
+    assert.equal(favicon.headers.get('cache-control'), 'public, max-age=86400')
   })
 })

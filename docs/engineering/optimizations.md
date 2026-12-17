@@ -14,6 +14,7 @@ blindly.
 | `81c9950` | Added 256-entry, 15-minute LRU/TTL memory cache in `fetchWeatherGrid` | Revisited stations and timeline scrubs draw immediately with **0** Open-Meteo refetches |
 | `3adb776` | Paused wind canvas timer on `visibilitychange` / `document.hidden` | Background tabs drop to **0** canvas repaints |
 | `2026-12-17` | Enabled `compression()` middleware (Brotli/Gzip) and `fingerprint: !isDevelopment` immutable `/assets/*` caching in Remix 3.5 | Direct `server.ts` `/` HTML: **92,095 B -> 16,984 B (`br`, -81.6%)**; production `/assets/*` switched from `no-cache` to `public, max-age=31536000, immutable` |
+| `2026-12-17` | Deferred `maplibre-gl.css` out of global `<head>`, added `preconnect`/`preload`/`modulepreload` on `/`, parallelized MapLibre + OpenFreeMap style fetch, moved no-JS fallback into `<noscript>`, added immutable `/vendor/*` cache headers, and capped Brotli quality to 6 | Local `zlib.brotliCompressSync` on `maplibre-gl.mjs`: **1,036.6 ms -> 12.5 ms (-98.8%, 83x faster)** at 270 KB vs 241 KB; `/vendor/maplibre/*` now serves `public, max-age=31536000, immutable`; non-map routes drop `maplibre-gl.css` completely |
 
 ## LLM Latency & Quota
 

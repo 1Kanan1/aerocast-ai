@@ -33,7 +33,6 @@ export function Document(handle: Handle<DocumentProps>) {
           <meta name="color-scheme" content="light dark" />
           <script>{THEME_INIT_SCRIPT}</script>
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-          <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css" />
           <style>
             {`${ROOT_CSS}
 @keyframes rmx-card-in {

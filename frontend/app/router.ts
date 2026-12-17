@@ -1,3 +1,4 @@
+import * as zlib from 'node:zlib'
 import { createRouter, type Middleware, type RouterContext } from 'remix/router'
 import { compression } from 'remix/middleware/compression'
 import { render } from 'remix/middleware/render'
@@ -23,9 +24,23 @@ const securityHeaders: Middleware = async (_context, next) => {
 
 export const router = createRouter({
   middleware: [
-    compression(),
+    // Quality 6 compresses maplibre-gl.mjs ~83x faster than Node's default 11
+    // (~12 ms vs ~1 s) while staying smaller than gzip.
+    compression({
+      brotli: {
+        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6 },
+      },
+    }),
     securityHeaders,
-    staticFiles('./public', { index: false }),
+    staticFiles('./public', {
+      index: false,
+      filter: (filePath) => filePath.startsWith('vendor/'),
+      cacheControl: 'public, max-age=31536000, immutable',
+    }),
+    staticFiles('./public', {
+      index: false,
+      cacheControl: 'public, max-age=86400',
+    }),
     render({ assets }),
   ],
 })

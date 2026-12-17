@@ -1,6 +1,8 @@
 import { createAssetServer } from 'remix/assets'
 import { componentHmr } from 'remix/component-hmr/assets'
 
+import { MAPLIBRE_JS_URL } from './lib/public/maplibre.ts'
+
 const rootDir = process.cwd()
 const nodeEnv = process.env.NODE_ENV ?? 'development'
 const isDevelopment = nodeEnv === 'development'
@@ -40,7 +42,7 @@ export const assets = createAssetServer({
   scripts: {
     loaders: isHmr ? [componentHmr()] : undefined,
     // Vendored MapLibre build, fetched as a static file at runtime.
-    external: ['/vendor/maplibre/maplibre-gl.mjs'],
+    external: [MAPLIBRE_JS_URL],
   },
 })
 

@@ -4,6 +4,11 @@ import { css } from 'remix/component'
 import type { MapLayersResponse } from '#app/lib/api-types.ts'
 import type { ApiResult } from '#app/lib/api.ts'
 import { EMPTY_LAYERS, islandLayers } from '#app/lib/map-data.ts'
+import {
+  MAPLIBRE_CSS_URL,
+  MAPLIBRE_JS_URL,
+  OPENFREEMAP_ORIGIN,
+} from '#app/lib/public/maplibre.ts'
 import { routes } from '#app/routes.ts'
 import { Document } from '#app/actions/document.tsx'
 import { AnswerPanel } from '#app/actions/public/answer-panel.tsx'
@@ -29,7 +34,20 @@ export function MapShell(handle: Handle<MapShellProps>) {
     let island = layers.data ? islandLayers(layers.data.data) : EMPTY_LAYERS
 
     return (
-      <Document title="AeroCast AI">
+      <Document
+        title="AeroCast AI"
+        head={
+          <>
+            <link
+              rel="preconnect"
+              href={OPENFREEMAP_ORIGIN}
+              crossOrigin="anonymous"
+            />
+            <link rel="preload" as="style" href={MAPLIBRE_CSS_URL} />
+            <link rel="modulepreload" href={MAPLIBRE_JS_URL} />
+          </>
+        }
+      >
         <main mix={[tokensStyle, shellStyle]}>
           <div mix={mapAreaStyle}>
             <MapIsland initial={island} />
