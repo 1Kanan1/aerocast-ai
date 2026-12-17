@@ -29,6 +29,7 @@ export const assets = createAssetServer({
   sourceMaps: isDevelopment ? 'external' : undefined,
   minify: !isDevelopment,
   watch: isDevelopment,
+  fingerprint: !isDevelopment,
   hmr: isHmr
     ? {
         channel: async () =>

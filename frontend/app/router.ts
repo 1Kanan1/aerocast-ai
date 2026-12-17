@@ -1,4 +1,5 @@
 import { createRouter, type Middleware, type RouterContext } from 'remix/router'
+import { compression } from 'remix/middleware/compression'
 import { render } from 'remix/middleware/render'
 import { staticFiles } from 'remix/middleware/static'
 
@@ -22,6 +23,7 @@ const securityHeaders: Middleware = async (_context, next) => {
 
 export const router = createRouter({
   middleware: [
+    compression(),
     securityHeaders,
     staticFiles('./public', { index: false }),
     render({ assets }),

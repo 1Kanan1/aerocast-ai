@@ -1,6 +1,7 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
+import { scriptEntry } from '#app/assets.ts'
 import { router } from '#app/router.ts'
 import { routes } from '#app/routes.ts'
 import {
@@ -265,5 +266,34 @@ describe('station page', () => {
     assert.equal(forwardedIp, '203.0.113.9')
     assert.equal(response.status, 429)
     assert.match(JSON.stringify(await response.json()), /Too many questions/)
+  })
+
+  it('compresses HTML responses while keeping security headers', async (t) => {
+    mockApi(t, stationHandlers())
+
+    let response = await router.fetch(
+      new Request(new URL(routes.station.href({ icao: 'KSFO' }), ORIGIN), {
+        headers: { 'accept-encoding': 'br, gzip' },
+      }),
+    )
+
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('content-encoding'), 'br')
+    assert.match(response.headers.get('vary') ?? '', /accept-encoding/i)
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
+  })
+
+  it('serves fingerprinted immutable script assets outside development', async () => {
+    assert.match(scriptEntry.href, /\.@[A-Za-z0-9_-]+\.ts$/)
+
+    let response = await router.fetch(
+      new Request(new URL(scriptEntry.href, ORIGIN)),
+    )
+
+    assert.equal(response.status, 200)
+    assert.equal(
+      response.headers.get('cache-control'),
+      'public, max-age=31536000, immutable',
+    )
   })
 })
